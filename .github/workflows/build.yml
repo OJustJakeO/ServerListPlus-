@@ -45,6 +45,115 @@ jobs:
           fi
           chmod +x ./gradlew
           ./gradlew clean test :Bukkit:shadowJar --stacktrace
+      - name: Smoke test on Paper 26.4.1
+        run: |
+          set -euo pipefail
+          USER_AGENT="ServerListPlus-CI/4.0.0 (https://github.com/OJustJakeO/ServerListPlus-)"
+          BUILD_JSON=$(curl -fsSL -H "User-Agent: $USER_AGENT" https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/latest)
+          PAPER_URL=$(printf '%s' "$BUILD_JSON" | jq -er '.downloads["server:default"].url')
+          PAPER_SHA=$(printf '%s' "$BUILD_JSON" | jq -er '.downloads["server:default"].checksums.sha256')
+          mkdir -p smoke/plugins
+          curl -fsSL -H "User-Agent: $USER_AGENT" "$PAPER_URL" -o smoke/paper.jar
+          echo "$PAPER_SHA  smoke/paper.jar" | sha256sum -c -
+          cp ServerListPlus-master/Bukkit/build/libs/ServerListPlus*.jar smoke/plugins/
+          printf 'eula=true\n' > smoke/eula.txt
+          printf 'online-mode=false\nserver-port=25565\n' > smoke/server.properties
+          cd smoke
+          mkfifo console
+          java -Xms512M -Xmx2G -jar paper.jar --nogui < console > server.log 2>&1 &
+          SERVER_PID=$!
+          exec 3>console
+          cleanup() {
+            printf 'stop\n' >&3 || true
+            wait "$SERVER_PID" || true
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 120); do
+            if grep -q "Done (" server.log; then break; fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then cat server.log; exit 1; fi
+            sleep 2
+          done
+          grep -q "Done (" server.log || { cat server.log; exit 1; }
+          grep -qi "ServerListPlus" server.log || { cat server.log; exit 1; }
+          python3 - <<'PY'
+          import json, socket, struct, time
+
+          def varint(value):
+              value &= 0xffffffff
+              out = bytearray()
+              while True:
+                  part = value & 0x7f
+                  value >>= 7
+                  if value:
+                      part |= 0x80
+                  out.append(part)
+                  if not value:
+                      return bytes(out)
+
+          def read_varint(sock):
+              value = 0
+              shift = 0
+              while True:
+                  byte = sock.recv(1)
+                  if not byte:
+                      raise RuntimeError("Connection closed during VarInt")
+                  part = byte[0]
+                  value |= (part & 0x7f) << shift
+                  if not part & 0x80:
+                      return value
+                  shift += 7
+                  if shift > 35:
+                      raise RuntimeError("Invalid VarInt")
+
+          def read_exact(sock, length):
+              data = bytearray()
+              while len(data) < length:
+                  chunk = sock.recv(length - len(data))
+                  if not chunk:
+                      raise RuntimeError("Connection closed during status response")
+                  data.extend(chunk)
+              return bytes(data)
+
+          with socket.create_connection(("127.0.0.1", 25565), timeout=10) as sock:
+              sock.settimeout(10)
+              host = b"127.0.0.1"
+              handshake = (
+                  b"\x00" + varint(0) + varint(len(host)) + host
+                  + struct.pack(">H", 25565) + varint(1)
+              )
+              sock.sendall(varint(len(handshake)) + handshake)
+              sock.sendall(b"\x01\x00")
+              packet = read_exact(sock, read_varint(sock))
+              packet_id = read_varint_from_bytes(packet)
+              offset = varint_length(packet_id)
+              json_length = read_varint_from_bytes(packet[offset:])
+              offset += varint_length(json_length)
+              status = json.loads(packet[offset:offset + json_length].decode("utf-8"))
+              assert "version" in status and "players" in status, status
+              print("Paper server-list ping succeeded")
+              print(json.dumps(status.get("description"), ensure_ascii=False))
+
+          def read_varint_from_bytes(data):
+              value = 0
+              shift = 0
+              for part in data:
+                  value |= (part & 0x7f) << shift
+                  if not part & 0x80:
+                      return value
+                  shift += 7
+              raise RuntimeError("Invalid VarInt in response")
+
+          def varint_length(value):
+              return len(varint(value))
+          PY
+          sleep 2
+          if grep -q "Could not pass event StandardPaperServerListPingEventImpl" server.log; then
+            cat server.log
+            exit 1
+          fi
+          printf 'stop\n' >&3
+          wait "$SERVER_PID"
+          trap - EXIT
       - name: Show test failure details
         if: failure()
         run: |
