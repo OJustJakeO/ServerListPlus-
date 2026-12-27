@@ -336,6 +336,7 @@
 +main: net.minecrell.serverlistplus.bukkit.BukkitPlugin
 +api-version: '26.4.1'
 +author: Minecrell
+authors: [Minecrell, FishCrazy004]
 +description: A flexible Minecraft plugin to customize the appearance of your server in the server list.
 +softdepend:
 +  - ProtocolLib
