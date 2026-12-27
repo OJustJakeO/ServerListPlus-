@@ -2,6 +2,10 @@
 
 A maintained Paper-only continuation of ServerListPlus.
 
+## Current release
+
+The first maintained Paper Edition release is **4.0.0**.
+
 ## Compatibility
 
 - Paper 26.4.1 and newer
