@@ -74,7 +74,7 @@ jobs:
             sleep 2
           done
           grep -q "Done (" server.log || { cat server.log; exit 1; }
-          grep -qi "ServerListPlus" server.log || { cat server.log; exit 1; }
+          grep -Eqi "ServerListPlus.*enabled\\." server.log || { cat server.log; exit 1; }
           python3 - <<'PY'
           import json, socket, struct
 
@@ -144,7 +144,7 @@ jobs:
               assert "version" in status and "players" in status, status
               print("Paper server-list ping succeeded")
               print(json.dumps(status.get("description"), ensure_ascii=False))
-          PYY
+          PY
           sleep 2
           if grep -q "Could not pass event StandardPaperServerListPingEventImpl" server.log; then
             cat server.log
@@ -157,10 +157,6 @@ jobs:
         if: failure()
         run: |
           for report in $(find ServerListPlus-master/build/test-results -name 'TEST-*.xml' -type f); do
-            echo "--- $report ---"
-            cat "$report"
-          done
-          for report in ServerListPlus-master/build/test-results/test/TEST-*.xml; do
             echo "--- $report ---"
             cat "$report"
           done
