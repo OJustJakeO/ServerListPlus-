@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.0.1 – Paper Edition (upcoming)
+
+- Add administrator-only join branding and support contact information.
+- Restrict release publishing permissions to the release job.
+- Publish versioned release assets with SHA-256 checksums.
+- Harden dependency maintenance with Dependabot.
+
+
 ## 4.0.0 – Paper Edition
 
 - Establish a Paper-only maintenance line.
