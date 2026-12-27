@@ -29,6 +29,7 @@ jobs:
           patch -d ServerListPlus-master -p1 < serverlistplus-paper-plugin.patch
           patch -d ServerListPlus-master -p1 < serverlistplus-paper-motd.patch
           patch -d ServerListPlus-master -p1 < serverlistplus-branding.patch
+          patch -d ServerListPlus-master -p1 < serverlistplus-auto-update.patch
           python3 scripts/patch-build-dependencies.py ServerListPlus-master/build.gradle.kts
           test -z "$(find ServerListPlus-master -name '*.rej' -print -quit)"
       - name: Set up Java 25
@@ -165,7 +166,14 @@ jobs:
               print("Paper server-list ping succeeded")
               print(json.dumps(status.get("description"), ensure_ascii=False))
           PY
-          sleep 2
+          for attempt in $(seq 1 30); do
+            if test -f plugins/update/ServerListPlus-4.0.0-SNAPSHOT.jar \\
+              && test -f plugins/ServerListPlus/pending-update.txt; then break; fi
+            sleep 2
+          done
+          test -f plugins/update/ServerListPlus-4.0.0-SNAPSHOT.jar
+          test "$(cat plugins/ServerListPlus/pending-update.txt)" = "4.0.1"
+          echo "GitHub release download, SHA-256 verification, and restart staging succeeded"
           if grep -q "Could not pass event StandardPaperServerListPingEventImpl" server.log; then
             cat server.log
             exit 1
@@ -191,7 +199,7 @@ jobs:
   publish:
     name: Publish verified release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 4.0.1]'))
+    if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 4.0.2]'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
