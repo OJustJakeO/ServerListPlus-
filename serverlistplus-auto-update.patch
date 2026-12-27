@@ -1,0 +1,246 @@
+--- /dev/null
++++ b/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/UpdateManager.java
+@@ -0,0 +1,234 @@
++/*
++ * ServerListPlus - Paper Edition
++ * Copyright (C) 2026 FishCrazy004
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ */
++package net.minecrell.serverlistplus.bukkit;
++
++import com.google.gson.JsonArray;
++import com.google.gson.JsonElement;
++import com.google.gson.JsonObject;
++import com.google.gson.JsonParser;
++import org.bukkit.entity.Player;
++import org.bukkit.event.EventHandler;
++import org.bukkit.event.Listener;
++import org.bukkit.event.player.PlayerJoinEvent;
++
++import java.io.IOException;
++import java.net.URI;
++import java.net.http.HttpClient;
++import java.net.http.HttpRequest;
++import java.net.http.HttpResponse;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.AtomicMoveNotSupportedException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.nio.file.StandardCopyOption;
++import java.security.MessageDigest;
++import java.time.Duration;
++import java.util.HexFormat;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++final class UpdateManager implements Listener {
++    private static final String RELEASE_API =
++            "https://api.github.com/repos/OJustJakeO/ServerListPlus-/releases/latest";
++    private static final Pattern CHECKSUM_LINE =
++            Pattern.compile("^([a-fA-F0-9]{64})\\s+\\*?(.+)$");
++    private static final HttpClient HTTP = HttpClient.newBuilder()
++            .connectTimeout(Duration.ofSeconds(15))
++            .followRedirects(HttpClient.Redirect.NORMAL)
++            .build();
++
++    private final BukkitPlugin plugin;
++    private final Path dataFolder;
++    private final Path pendingFile;
++    private String pendingNotification;
++
++    UpdateManager(BukkitPlugin plugin) {
++        this.plugin = plugin;
++        this.dataFolder = plugin.getDataFolder().toPath();
++        this.pendingFile = dataFolder.resolve("pending-update.txt");
++    }
++
++    void start() {
++        try {
++            Files.createDirectories(dataFolder);
++            if (Files.isRegularFile(pendingFile)) {
++                String downloadedVersion = Files.readString(pendingFile, StandardCharsets.UTF_8).trim();
++                if (isStableVersion(downloadedVersion)
++                        && compareVersions(plugin.getDescription().getVersion(), downloadedVersion) >= 0) {
++                    pendingNotification = downloadedVersion;
++                }
++            }
++        } catch (Exception e) {
++            plugin.getLogger().warning("Could not read the pending update notice: " + e.getMessage());
++        }
++
++        // Network access and file downloads must never block the server thread.
++        java.util.concurrent.CompletableFuture.runAsync(this::checkForUpdate);
++    }
++
++    @EventHandler
++    public void onPlayerJoin(PlayerJoinEvent event) {
++        Player player = event.getPlayer();
++        if (pendingNotification == null || !player.isOp()) {
++            return;
++        }
++
++        player.sendMessage(plugin.colorize("&8[&bServerListPlus&8] &aUpdated to &f"
++                + pendingNotification + "&a. The new release is now active."));
++        pendingNotification = null;
++        try {
++            Files.deleteIfExists(pendingFile);
++        } catch (IOException e) {
++            plugin.getLogger().warning("Could not clear the pending update notice: " + e.getMessage());
++        }
++    }
++
++    private void checkForUpdate() {
++        try {
++            HttpResponse<byte[]> apiResponse = get(URI.create(RELEASE_API),
++                    "application/vnd.github+json");
++            JsonObject release = JsonParser.parseString(
++                    new String(apiResponse.body(), StandardCharsets.UTF_8)).getAsJsonObject();
++
++            if (release.get("draft").getAsBoolean() || release.get("prerelease").getAsBoolean()) {
++                return;
++            }
++
++            String version = release.get("tag_name").getAsString();
++            if (version.startsWith("v")) {
++                version = version.substring(1);
++            }
++            if (!isStableVersion(version)
++                    || compareVersions(version, plugin.getDescription().getVersion()) <= 0) {
++                return;
++            }
++
++            String jarName = "ServerListPlus-" + version + ".jar";
++            String jarUrl = null;
++            String checksumUrl = null;
++            JsonArray assets = release.getAsJsonArray("assets");
++            for (JsonElement element : assets) {
++                JsonObject asset = element.getAsJsonObject();
++                String name = asset.get("name").getAsString();
++                if (jarName.equals(name)) {
++                    jarUrl = asset.get("browser_download_url").getAsString();
++                } else if ("SHA256SUMS.txt".equals(name)) {
++                    checksumUrl = asset.get("browser_download_url").getAsString();
++                }
++            }
++            if (jarUrl == null || checksumUrl == null) {
++                plugin.getLogger().warning("A newer ServerListPlus release was found, but its JAR or checksum asset is missing.");
++                return;
++            }
++
++            byte[] jarBytes = getGithubAsset(jarUrl);
++            String checksumText = new String(getGithubAsset(checksumUrl), StandardCharsets.UTF_8);
++            String expectedHash = findChecksum(checksumText, jarName);
++            String actualHash = HexFormat.of().formatHex(
++                    MessageDigest.getInstance("SHA-256").digest(jarBytes));
++            if (!MessageDigest.isEqual(expectedHash.getBytes(StandardCharsets.US_ASCII),
++                    actualHash.getBytes(StandardCharsets.US_ASCII))) {
++                throw new SecurityException("Downloaded JAR did not match the release SHA-256 checksum.");
++            }
++
++            Path runningJar = Path.of(plugin.getClass().getProtectionDomain()
++                    .getCodeSource().getLocation().toURI());
++            if (!Files.isRegularFile(runningJar) || !runningJar.getFileName().toString().endsWith(".jar")) {
++                throw new IOException("Could not identify the installed plugin JAR.");
++            }
++
++            Path updateDirectory = dataFolder.getParent().resolve("update");
++            Files.createDirectories(updateDirectory);
++            Path stagedJar = updateDirectory.resolve(runningJar.getFileName());
++            Path temporaryJar = Files.createTempFile(updateDirectory, "serverlistplus-", ".download");
++            try {
++                Files.write(temporaryJar, jarBytes);
++                try {
++                    Files.move(temporaryJar, stagedJar, StandardCopyOption.REPLACE_EXISTING,
++                            StandardCopyOption.ATOMIC_MOVE);
++                } catch (AtomicMoveNotSupportedException ignored) {
++                    Files.move(temporaryJar, stagedJar, StandardCopyOption.REPLACE_EXISTING);
++                }
++            } finally {
++                Files.deleteIfExists(temporaryJar);
++            }
++
++            Files.writeString(pendingFile, version + System.lineSeparator(), StandardCharsets.UTF_8);
++            plugin.getLogger().info("Downloaded ServerListPlus " + version
++                    + " and staged it for installation on the next server restart.");
++        } catch (Exception e) {
++            plugin.getLogger().warning("Could not check or download a ServerListPlus update: " + e.getMessage());
++        }
++    }
++
++    private static HttpResponse<byte[]> get(URI uri, String accept)
++            throws IOException, InterruptedException {
++        HttpRequest request = HttpRequest.newBuilder(uri)
++                .timeout(Duration.ofSeconds(60))
++                .header("User-Agent", "ServerListPlus-Paper-Updater")
++                .header("Accept", accept)
++                .GET()
++                .build();
++        HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
++        if (response.statusCode() < 200 || response.statusCode() >= 300) {
++            throw new IOException("GitHub returned HTTP " + response.statusCode() + " for " + uri);
++        }
++        return response;
++    }
++
++    private static byte[] getGithubAsset(String url) throws IOException, InterruptedException {
++        URI uri = URI.create(url);
++        if (!"https".equalsIgnoreCase(uri.getScheme())
++                || !"github.com".equalsIgnoreCase(uri.getHost())) {
++            throw new SecurityException("Refusing a release asset URL outside github.com.");
++        }
++        return get(uri, "application/octet-stream").body();
++    }
++
++    private static String findChecksum(String checksumText, String fileName) throws IOException {
++        for (String line : checksumText.split("\\R")) {
++            Matcher matcher = CHECKSUM_LINE.matcher(line.trim());
++            if (matcher.matches() && fileName.equals(matcher.group(2).trim())) {
++                return matcher.group(1).toLowerCase(java.util.Locale.ROOT);
++            }
++        }
++        throw new IOException("No SHA-256 checksum was published for " + fileName);
++    }
++
++    private static boolean isStableVersion(String version) {
++        return version != null && version.matches("\\d+\\.\\d+\\.\\d+");
++    }
++
++    private static int compareVersions(String left, String right) {
++        int[] a = versionParts(left);
++        int[] b = versionParts(right);
++        for (int i = 0; i < 3; i++) {
++            int comparison = Integer.compare(a[i], b[i]);
++            if (comparison != 0) {
++                return comparison;
++            }
++        }
++        return 0;
++    }
++
++    private static int[] versionParts(String version) {
++        String numeric = version == null ? "" : version.replaceFirst("[^0-9.].*$", "");
++        String[] parts = numeric.split("\\.");
++        int[] result = new int[3];
++        for (int i = 0; i < Math.min(parts.length, 3); i++) {
++            try {
++                result[i] = Integer.parseInt(parts[i]);
++            } catch (NumberFormatException ignored) {
++                result[i] = 0;
++            }
++        }
++        return result;
++    }
++}
+--- a/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/BukkitPlugin.java
++++ b/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/BukkitPlugin.java
+@@ -165,6 +165,9 @@ public class BukkitPlugin extends BukkitPluginBase implements ServerListPlusPlugin {
+         getLogger().log(INFO, getDisplayName() + " enabled.");
+         registerListener(new BrandingListener());
++        UpdateManager updater = new UpdateManager(this);
++        registerListener(updater);
++        updater.start();
+     }

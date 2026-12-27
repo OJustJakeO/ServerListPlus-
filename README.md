@@ -6,9 +6,9 @@ A maintained Paper-only continuation of ServerListPlus.
 
 ## Current release
 
-The current maintained Paper Edition release is **4.0.1**.
+The current maintained Paper Edition release is **4.0.2**.
 
-[Download ServerListPlus 4.0.1](https://github.com/OJustJakeO/ServerListPlus-/releases/download/v4.0.1/ServerListPlus-4.0.1.jar) · [Release notes](https://github.com/OJustJakeO/ServerListPlus-/releases/tag/v4.0.1)
+[Download ServerListPlus 4.0.2](https://github.com/OJustJakeO/ServerListPlus-/releases/download/v4.0.2/ServerListPlus-4.0.2.jar) · [Release notes](https://github.com/OJustJakeO/ServerListPlus-/releases/tag/v4.0.2)
 
 ## Compatibility
 
@@ -20,7 +20,7 @@ The current maintained Paper Edition release is **4.0.1**.
 
 1. Download the `.jar` asset from the GitHub Releases page.
 2. Stop your Paper server.
-3. Put `ServerListPlus-4.0.1.jar` in `plugins/`.
+3. Put `ServerListPlus-4.0.2.jar` in `plugins/`.
 4. Start the server.
 
 The plugin keeps the original identity and data directory:
@@ -31,6 +31,10 @@ If configuration files are missing, the plugin creates its defaults. Existing fi
 ## Administrator branding
 
 When an operator or a player with `serverlistplus.admin` joins, the plugin displays a short attribution and support message in chat. Regular players do not see this message.
+
+## Automatic updates
+
+The plugin checks the latest stable GitHub release in the background. It downloads only newer stable releases, verifies the JAR against the release's published SHA-256 checksum, and stages the verified file in Paper's `plugins/update/` directory. The update is installed by the server during its next restart; the plugin never replaces its own running JAR. After that restart, the first operator to join receives a one-time in-game confirmation that the new version is active. No update is installed if the download or checksum verification fails.
 
 ## Features
 
