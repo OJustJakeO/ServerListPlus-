@@ -6,6 +6,8 @@
 - Restrict release publishing permissions to the release job.
 - Publish versioned release assets with SHA-256 checksums.
 - Harden dependency maintenance with Dependabot.
+- Update Gradle to 9.9.4 with its official distribution checksum.
+- Update Guava to 33.8.0-jre and SnakeYAML to 2.7 following dependency security review.
 
 
 ## 4.0.0 – Paper Edition
