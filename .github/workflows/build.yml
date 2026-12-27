@@ -3,12 +3,13 @@ name: Build ServerListPlus Paper
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -35,7 +36,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Build Paper plugin
         working-directory: ServerListPlus-master
-        run: chmod +x ./gradlew && ./gradlew clean test :Bukkit:shadowJar --stacktrace
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            sed -i 's/^version=4.0.0-SNAPSHOT$/version=4.0.0/' gradle.properties
+          fi
+          chmod +x ./gradlew
+          ./gradlew clean test :Bukkit:shadowJar --stacktrace
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
@@ -43,3 +49,11 @@ jobs:
           path: ServerListPlus-master/Bukkit/build/libs/ServerListPlus*.jar
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: ServerListPlus-master/Bukkit/build/libs/ServerListPlus*.jar
+          fail_on_unmatched_files: true
