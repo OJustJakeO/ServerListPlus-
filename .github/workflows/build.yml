@@ -15,8 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract source project
-        run: unzip -q ServerListPlus-master.zip
+      - name: Extract and patch source project
+        run: |
+          unzip -q ServerListPlus-master.zip
+          mkdir -p ServerListPlus-master/Bukkit/src/main/resources
+          patch -d ServerListPlus-master -p1 < serverlistplus-paper-overhaul.patch
       - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
