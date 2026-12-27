@@ -131,11 +131,11 @@ jobs:
               sock.settimeout(10)
               host = b"127.0.0.1"
               handshake = (
-                  b"\\x00" + varint(0) + varint(len(host)) + host
+                  b"\x00" + varint(0) + varint(len(host)) + host
                   + struct.pack(">H", 25565) + varint(1)
               )
               sock.sendall(varint(len(handshake)) + handshake)
-              sock.sendall(b"\\x01\\x00")
+              sock.sendall(b"\x01\x00")
               packet = read_exact(sock, read_varint(sock))
               packet_id, offset = read_varint_bytes(packet, 0)
               assert packet_id == 0, packet_id
