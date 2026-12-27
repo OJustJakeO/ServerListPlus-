@@ -330,7 +330,7 @@
          public ListedPlayers(BukkitPlugin plugin) {
 --- /dev/null
 +++ b/Bukkit/src/main/resources/plugin.yml
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,26 @@
 +name: ServerListPlus
 +version: '${version}'
 +main: net.minecrell.serverlistplus.bukkit.BukkitPlugin
