@@ -1,0 +1,38 @@
+--- a/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/BukkitPlugin.java
++++ b/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/BukkitPlugin.java
+@@ -72,6 +72,7 @@ import org.bukkit.command.TabExecutor;
+ import org.bukkit.entity.Player;
+ import org.bukkit.event.EventHandler;
+ import org.bukkit.event.Listener;
++import org.bukkit.event.player.PlayerJoinEvent;
+ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+ import org.bukkit.event.player.PlayerLoginEvent;
+ import org.bukkit.event.player.PlayerQuitEvent;
+@@ -164,6 +165,7 @@ public class BukkitPlugin extends BukkitPluginBase implements ServerListPlusPlugin {
+         }
+ 
+         getLogger().log(INFO, getDisplayName() + " enabled.");
++        registerListener(new BrandingListener());
+     }
+ 
+     @Override
+@@ -177,6 +179,22 @@ public class BukkitPlugin extends BukkitPluginBase implements ServerListPlusPlugin {
+         getLogger().log(INFO, getDisplayName() + " disabled.");
+     }
+ 
++    // Show project attribution and support details to server administrators only.
++    public final class BrandingListener implements Listener {
++        @EventHandler
++        public void onPlayerJoin(PlayerJoinEvent event) {
++            Player player = event.getPlayer();
++            if (!player.isOp() && !player.hasPermission("serverlistplus.admin")) {
++                return;
++            }
++
++            player.sendMessage(colorize("&8[&bServerListPlus&8] &aServerListPlus loaded!"));
++            player.sendMessage(colorize("&7Made by &bFishCrazy004&7."));
++            player.sendMessage(colorize("&7Any issues? Contact &bjust_jake &7on Discord."));
++        }
++    }
++
+     // Commands
