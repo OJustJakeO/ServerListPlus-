@@ -47,7 +47,11 @@ jobs:
       - name: Show test failure details
         if: failure()
         run: |
-          find ServerListPlus-master/build/test-results -name 'TEST-*.xml' -type f -print -exec sed -n '1,220p' {} \\\;
+          find ServerListPlus-master/build/test-results -name 'TEST-*.xml' -type f -print
+          for report in ServerListPlus-master/build/test-results/test/TEST-*.xml; do
+            echo "--- $report ---"
+            cat "$report"
+          done
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
