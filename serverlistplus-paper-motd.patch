@@ -1,0 +1,19 @@
+--- a/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/handlers/PaperEventHandler.java
++++ b/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/handlers/PaperEventHandler.java
+@@ -19,6 +19,7 @@
+ package net.minecrell.serverlistplus.bukkit.handlers;
+ 
+ import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
++import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+ import net.minecrell.serverlistplus.bukkit.BukkitPlugin;
+ import net.minecrell.serverlistplus.core.favicon.FaviconSource;
+ import net.minecrell.serverlistplus.core.status.ResponseFetcher;
+@@ -84,7 +85,7 @@
+ 
+         // Description
+         String description = response.getDescription();
+-        if (description != null) event.setMotd(description);
++        if (description != null) event.motd(LegacyComponentSerializer.legacySection().deserialize(description));
+ 
+         // Version name
+         String version = response.getVersion();
