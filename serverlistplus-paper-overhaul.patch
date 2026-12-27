@@ -117,11 +117,11 @@
 -    implementation("com.google.code.gson:gson:2.8.0")
 -    // Included in ServerListPlus JAR (with relocation)
 +    // Libraries supplied by Paper at runtime.
-+    compileOnly("com.google.guava:guava:33.4.0-jre")
++    compileOnly("com.google.guava:guava:33.8.0-jre")
 +    compileOnly("com.google.code.gson:gson:2.12.1")
 +
 +    // Bundled and relocated into the plugin JAR.
-     implementation("org.yaml:snakeyaml:2.3")
+     implementation("org.yaml:snakeyaml:2.7")
      implementation("org.ocpsoft.prettytime:prettytime:4.0.6.Final")
  
 -    compileOnly("org.slf4j:slf4j-api:1.7.25")
