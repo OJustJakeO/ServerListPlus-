@@ -235,6 +235,15 @@
 +        return result;
 +    }
 +}
+--- a/Bukkit/build.gradle.kts
++++ b/Bukkit/build.gradle.kts
+@@ -22,6 +22,7 @@ repositories {
+ dependencies {
+     compileOnly("io.papermc.paper:paper-api:26.4.1.build.+")
++    compileOnly("com.google.code.gson:gson:2.12.1")
+     compileOnly("com.comphenix.protocol:ProtocolLib:5.0.0") { isTransitive = false }
+ 
+     compileOnly("me.confuser.banmanager:BanManagerCommon:7.6.0") { isTransitive = false }
 --- a/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/BukkitPlugin.java
 +++ b/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/BukkitPlugin.java
 @@ -165,6 +165,9 @@ public class BukkitPlugin extends BukkitPluginBase implements ServerListPlusPlugin {
