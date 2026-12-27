@@ -1,0 +1,466 @@
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -19,4 +19,4 @@
+ val name: String by settings
+ rootProject.name = name
+ 
+-include("Bukkit", "Bungee", "Canary", "Sponge", "Velocity", "Server")
++include("Bukkit")
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -16,12 +16,10 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ 
+-import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+-
+ plugins {
+     java
+     `maven-publish`
+-    id("com.gradleup.shadow") version "8.3.2" apply false
++    id("com.gradleup.shadow") version "9.2.2" apply false
+     id("org.cadixdev.licenser") version "0.6.1"
+ }
+ 
+@@ -31,7 +29,7 @@
+     plugins.apply("java")
+ 
+     java {
+-        sourceCompatibility = JavaVersion.VERSION_1_7
++        toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+     }
+ 
+     repositories {
+@@ -39,13 +37,14 @@
+     }
+ 
+     dependencies {
+-        compileOnly("org.projectlombok:lombok:1.18.34")
+-        annotationProcessor("org.projectlombok:lombok:1.18.34")
++        compileOnly("org.projectlombok:lombok:1.18.42")
++        annotationProcessor("org.projectlombok:lombok:1.18.42")
+     }
+ 
+-    tasks.withType<JavaCompile> {
++    tasks.withType<JavaCompile>().configureEach {
+         options.encoding = "UTF-8"
+-        options.isDeprecation = true
++        options.release.set(25)
++        options.compilerArgs.add("-Xlint:deprecation")
+     }
+ 
+     plugins.apply("org.cadixdev.licenser")
+@@ -54,18 +53,11 @@
+         header(rootProject.file("src/main/resources/LICENSE"))
+         include("**/*.java")
+         include("**/*.kts")
+-
+-        tasks {
+-            register("gradle") {
+-                files(project.files("build.gradle.kts", "settings.gradle.kts"))
+-            }
+-        }
+     }
+ }
+ 
+ subprojects {
+     base {
+-        // Using archivesName.map { "${rootProject.name}$it" } seems to cause StackOverflowError...
+         archivesName.set("${rootProject.name}${archivesName.get()}")
+     }
+ 
+@@ -75,28 +67,23 @@
+ 
+     plugins.apply("com.gradleup.shadow")
+ 
+-    tasks.withType<ShadowJar> {
+-        artifacts.add("archives", this)
+-
++    tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>().configureEach {
+         archiveBaseName.set(rootProject.name)
+-        archiveClassifier.set(project.name)
++        archiveClassifier.set("")
+         duplicatesStrategy = DuplicatesStrategy.FAIL
+ 
+         manifest.attributes(mapOf("Multi-Release" to true))
+         exclude("module-info.class", "META-INF/versions/*/module-info.class")
++        exclude("META-INF/maven/", "META-INF/proguard/", "META-INF/services/")
+ 
+-        if (project.name != "Server") {
+-            exclude("META-INF/maven/", "META-INF/proguard/", "META-INF/services/")
+-
+-            dependencies {
+-                include(project(rootProject.path))
+-                include(dependency("org.ocpsoft.prettytime:prettytime"))
+-                include(dependency("org.yaml:snakeyaml"))
+-            }
+-
+-            relocate("org.ocpsoft.prettytime", "net.minecrell.serverlistplus.core.lib.prettytime")
+-            relocate("org.yaml.snakeyaml", "net.minecrell.serverlistplus.core.lib.snakeyaml")
++        dependencies {
++            include(project(rootProject.path))
++            include(dependency("org.ocpsoft.prettytime:prettytime"))
++            include(dependency("org.yaml:snakeyaml"))
+         }
++
++        relocate("org.ocpsoft.prettytime", "net.minecrell.serverlistplus.core.lib.prettytime")
++        relocate("org.yaml.snakeyaml", "net.minecrell.serverlistplus.core.lib.snakeyaml")
+     }
+ }
+ 
+@@ -105,19 +92,20 @@
+ }
+ 
+ dependencies {
+-    // Provided by platform at runtime
+-    implementation("com.google.guava:guava:21.0")
+-    implementation("com.google.code.gson:gson:2.8.0")
+-    // Included in ServerListPlus JAR (with relocation)
++    // Libraries supplied by Paper at runtime.
++    compileOnly("com.google.guava:guava:33.4.0-jre")
++    compileOnly("com.google.code.gson:gson:2.12.1")
++
++    // Bundled and relocated into the plugin JAR.
+     implementation("org.yaml:snakeyaml:2.3")
+     implementation("org.ocpsoft.prettytime:prettytime:4.0.6.Final")
+ 
+-    compileOnly("org.slf4j:slf4j-api:1.7.25")
+-    compileOnly("org.apache.logging.log4j:log4j-api:2.8.1")
++    compileOnly("org.slf4j:slf4j-api:2.0.17")
++    compileOnly("org.apache.logging.log4j:log4j-api:2.24.3")
+     compileOnly("com.github.DevLeoko.AdvancedBan:AdvancedBan-Core:v2.3.0") { isTransitive = false }
+ 
+     testImplementation("junit:junit:4.13.2")
+-    testImplementation("org.mockito:mockito-core:4.11.0")
++    testImplementation("org.mockito:mockito-core:5.15.2")
+ }
+ 
+ java {
+@@ -125,34 +113,16 @@
+ }
+ 
+ tasks {
+-    // Copy project properties, loaded at runtime for version information
+-    named<AbstractCopyTask>("processResources") {
+-        expand(project.properties) // Replace variables in HEADER file
+-
++    // Copy version metadata into the core package for runtime version reporting.
++    named<ProcessResources>("processResources") {
++        expand(project.properties)
+         from("gradle.properties") {
+             into("net/minecrell/serverlistplus/core")
+         }
+     }
+ 
+-    // Universal JAR that works on multiple platforms
+-    val universal = register<Jar>("universal") {
+-        artifacts.add("archives", this)
+-
+-        archiveClassifier.set("Universal")
+-        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+-
+-        manifest.attributes(mapOf("Multi-Release" to true))
+-
+-        for (p in arrayOf("Bukkit", "Bungee", "Canary", "Sponge", "Velocity")) {
+-            val task = project(p).tasks.named("shadowJar")
+-            dependsOn(task)
+-            from(zipTree(task.map { it.outputs.files.singleFile }))
+-        }
+-    }
+-    artifacts.add("archives", universal)
+-
+-    // Bundle all sources together into one source JAR
+-    named<AbstractCopyTask>("sourcesJar") {
++    // Include the Paper adapter in the combined source archive.
++    named<Jar>("sourcesJar") {
+         subprojects {
+             from(sourceSets["main"].allSource)
+         }
+@@ -163,10 +133,8 @@
+     publications {
+         create<MavenPublication>("mavenJava") {
+             from(components["java"])
+-            artifact(tasks.named("universal"))
+-
+             subprojects {
+-                tasks.withType<ShadowJar> {
++                tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>().configureEach {
+                     artifact(this)
+                 }
+             }
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -1,6 +1,6 @@
+ group=net.minecrell
+ name=ServerListPlus
+-version=3.5.1-SNAPSHOT
++version=4.0.0-SNAPSHOT
+ description=A flexible Minecraft plugin to customize the appearance of your server in the server list
+ url=https://git.io/slp
+ wiki=https://git.io/slp-wiki
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -1,6 +1,6 @@
+ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.1-bin.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-9.2.1-bin.zip
+ networkTimeout=10000
+ validateDistributionUrl=true
+ zipStoreBase=GRADLE_USER_HOME
+--- a/Bukkit/build.gradle.kts
++++ b/Bukkit/build.gradle.kts
+@@ -16,72 +16,28 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ 
+-plugins {
+-    id("net.minecrell.plugin-yml.bukkit") version "0.6.0"
+-}
+-
+ repositories {
+-    maven("https://repo.papermc.io/repository/maven-snapshots/")
++    maven("https://repo.papermc.io/repository/maven-public/")
+     maven("https://repo.dmulloy2.net/repository/releases/")
+     maven("https://ci.frostcast.net/plugin/repository/everything/")
+     maven("https://jitpack.io/")
+-    maven("https://repo.extendedclip.com/content/repositories/placeholderapi/");
++    maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
+ }
+ 
+ dependencies {
+-    compileOnly("com.destroystokyo.paper:paper-api:1.16.5-R0.1-SNAPSHOT")
++    compileOnly("io.papermc.paper:paper-api:26.4.1.build.91-beta")
+     compileOnly("com.comphenix.protocol:ProtocolLib:5.0.0") { isTransitive = false }
+ 
+     compileOnly("me.confuser.banmanager:BanManagerCommon:7.6.0") { isTransitive = false }
+-    compileOnly("com.github.seancfoley:ipaddress:5.3.3") /* For BanManager */
++    compileOnly("com.github.seancfoley:ipaddress:5.3.3")
+     compileOnly("com.github.netherfoam:MaxBans:156239e1f1") { isTransitive = false }
+-
+     compileOnly("me.clip:placeholderapi:2.11.6") { isTransitive = false }
+ }
+ 
+-sourceSets {
+-    register("stub") {
+-        dependencies {
+-            compileOnlyConfigurationName("com.destroystokyo.paper:paper-api:1.16.5-R0.1-SNAPSHOT")
+-            compileOnly(output)
+-        }
+-        tasks.named<JavaCompile>(compileJavaTaskName) {
+-            sourceCompatibility = JavaVersion.VERSION_1_8.toString()
+-        }
++tasks.processResources {
++    inputs.property("version", project.version)
++    filesMatching("plugin.yml") {
++        expand("version" to project.version)
+     }
+ }
+ 
+-java {
+-    disableAutoTargetJvm()
+-}
+-
+-bukkit {
+-    apiVersion = "1.13"
+-    foliaSupported = true
+-    main = "net.minecrell.serverlistplus.bukkit.BukkitPlugin"
+-
+-    name = rootProject.name
+-    softDepend = listOf("ProtocolLib", "AdvancedBan", "BanManager", "MaxBans", "PlaceholderAPI")
+-
+-    commands {
+-        register("serverlistplus") {
+-            description = "Configure ServerListPlus"
+-            aliases = listOf("slp")
+-            permission = "serverlistplus.command"
+-        }
+-    }
+-
+-    permissions {
+-        register("serverlistplus.command") {
+-            description = "Allows read-only access to ServerListPlus commands"
+-        }
+-        register("serverlistplus.admin") {
+-            description = "Allows to access the ServerListPlus administration commands"
+-            children = listOf("serverlistplus.command")
+-        }
+-    }
+-}
+-
+-license {
+-    exclude("io/papermc/", "com/destroystokyo/paper/")
+-}
+--- a/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/BukkitPlugin.java
++++ b/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/BukkitPlugin.java
+@@ -38,7 +38,6 @@
+ import net.minecrell.serverlistplus.bukkit.integration.MaxBansBanProvider;
+ import net.minecrell.serverlistplus.bukkit.integration.PlaceholderAPIDynamicReplacer;
+ import net.minecrell.serverlistplus.bukkit.scheduler.BukkitScheduler;
+-import net.minecrell.serverlistplus.bukkit.scheduler.FoliaScheduler;
+ import net.minecrell.serverlistplus.bukkit.scheduler.Scheduler;
+ import net.minecrell.serverlistplus.core.ServerListPlusCore;
+ import net.minecrell.serverlistplus.core.ServerListPlusException;
+@@ -59,7 +58,6 @@
+ import net.minecrell.serverlistplus.core.status.StatusRequest;
+ import net.minecrell.serverlistplus.core.util.Randoms;
+ import org.bukkit.ChatColor;
+-import org.bukkit.Server;
+ import org.bukkit.World;
+ import org.bukkit.command.Command;
+ import org.bukkit.command.CommandSender;
+@@ -73,7 +71,6 @@
+ import org.bukkit.util.CachedServerIcon;
+ 
+ import java.awt.image.BufferedImage;
+-import java.lang.reflect.Method;
+ import java.net.InetSocketAddress;
+ import java.util.ArrayList;
+ import java.util.Collection;
+@@ -111,35 +108,11 @@
+     @Override
+     public void onEnable() {
+-        this.serverType = ServerType.BUKKIT;
+-
+-        try {
+-            Class.forName("org.spigotmc.SpigotConfig");
+-            this.serverType = ServerType.SPIGOT;
+-        } catch (ClassNotFoundException ignored) {}
+-
+-        try {
+-            Class<?> clazz = Class.forName("com.destroystokyo.paper.event.server.PaperServerListPingEvent");
+-            this.serverType = ServerType.PAPER;
+-            try {
+-                clazz.getMethod("getListedPlayers");
+-                this.bukkit = new PaperEventHandler.ListedPlayers(this);
+-            } catch (NoSuchMethodException e) {
+-                this.bukkit = new PaperEventHandler.PlayerSample(this);
+-            }
+-        } catch (ClassNotFoundException e) {
+-            this.bukkit = new BukkitEventHandler(this);
+-        }
+-
++        // This distribution targets Paper only. Use Paper's native ping event
++        // and current listed-player API directly instead of reflective fallbacks.
++        this.serverType = ServerType.PAPER;
++        this.bukkit = new PaperEventHandler.ListedPlayers(this);
+         this.scheduler = new BukkitScheduler(this);
+-        try {
+-            Class<?> clazz = Class.forName("io.papermc.paper.threadedregions.scheduler.AsyncScheduler");
+-            Method method = Server.class.getMethod("getAsyncScheduler");
+-            if (method.getReturnType().equals(clazz)) {
+-                this.scheduler = new FoliaScheduler(this, method);
+-            }
+-        } catch (Throwable ignored) {
+-        }
+ 
+         // Check if RGB color codes are supported
+         if (colorize("&x&a&b&c&d&e&f").charAt(0) != '&') {
+@@ -152,9 +125,7 @@
+             } catch (Throwable e) {
+                 getLogger().log(ERROR, "Failed to construct ProtocolLib handler. Is your ProtocolLib version up-to-date?", e);
+             }
+-        } else if (serverType != ServerType.PAPER)
+-            getLogger().log(ERROR, "ProtocolLib IS NOT INSTALLED! Most features will NOT work! " +
+-                    "Alternatively, consider using Paper for full functionality without ProtocolLib!");
++        }
+ 
+         if (isPluginEnabled("PlaceholderAPI")) {
+             try {
+@@ -167,25 +138,6 @@
+--- a/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/handlers/PaperEventHandler.java
++++ b/Bukkit/src/main/java/net/minecrell/serverlistplus/bukkit/handlers/PaperEventHandler.java
+@@ -19,7 +19,6 @@
+ package net.minecrell.serverlistplus.bukkit.handlers;
+ 
+ import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
+-import com.destroystokyo.paper.profile.PlayerProfile;
+ import net.minecrell.serverlistplus.bukkit.BukkitPlugin;
+ import net.minecrell.serverlistplus.core.favicon.FaviconSource;
+ import net.minecrell.serverlistplus.core.status.ResponseFetcher;
+@@ -120,25 +119,6 @@
+         }
+     }
+ 
+-    public static class PlayerSample extends PaperEventHandler {
+-
+-        public PlayerSample(BukkitPlugin plugin) {
+-            super(plugin);
+-        }
+-
+-        @Override
+-        protected void setPlayerHover(PaperServerListPingEvent event, String playerHover) {
+-            List<PlayerProfile> profiles = event.getPlayerSample();
+-            profiles.clear();
+-
+-            if (!playerHover.isEmpty()) {
+-                for (String line : Helper.splitLines(playerHover)) {
+-                    profiles.add(bukkit.getServer().createProfile(UUIDs.EMPTY, line));
+-                }
+-            }
+-        }
+-    }
+-
+     public static class ListedPlayers extends PaperEventHandler {
+ 
+         public ListedPlayers(BukkitPlugin plugin) {
+--- /dev/null
++++ b/Bukkit/src/main/resources/plugin.yml
+@@ -0,0 +1,25 @@
++name: ServerListPlus
++version: '${version}'
++main: net.minecrell.serverlistplus.bukkit.BukkitPlugin
++api-version: '26.4.1'
++author: Minecrell
++description: A flexible Minecraft plugin to customize the appearance of your server in the server list.
++softdepend:
++  - ProtocolLib
++  - AdvancedBan
++  - BanManager
++  - MaxBans
++  - PlaceholderAPI
++commands:
++  serverlistplus:
++    description: Configure ServerListPlus
++    aliases:
++      - slp
++    permission: serverlistplus.command
++permissions:
++  serverlistplus.command:
++    description: Allows read-only access to ServerListPlus commands
++  serverlistplus.admin:
++    description: Allows access to ServerListPlus administration commands
++    children:
++      serverlistplus.command: true
+--- /dev/null
++++ b/MAINTENANCE.md
+@@ -0,0 +1,29 @@
++# ServerListPlus 4.0.0 – Paper Edition
++
++This is the Paper-only maintenance line based on the original ServerListPlus source.
++
++## Compatibility target
++
++- Paper 26.4.1 and newer
++- Java 25+
++- Paper's native `PaperServerListPingEvent`
++
++## Data and configuration compatibility
++
++The plugin keeps the historical plugin name `ServerListPlus`. Bukkit/Paper therefore continues to resolve the plugin data directory through `JavaPlugin#getDataFolder()` as `plugins/ServerListPlus`.
++
++Do not rename the plugin or its main class without an explicit migration plan. Existing configuration, profile, script, and saved-data files must be preserved. Migrations must be additive, backup existing files, and never delete user data.
++
++## Build
++
++Run:
++
++```bash
++./gradlew clean build
++```
++
++The Paper plugin JAR is produced in `Bukkit/build/libs/`.
++
++## Scope
++
++This distribution builds only the Paper adapter. Legacy proxy/server adapters are excluded from the build, while the shared core and its scripting/configuration implementation are retained.
