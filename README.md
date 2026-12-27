@@ -8,7 +8,7 @@ A maintained Paper-only continuation of ServerListPlus.
 
 The current maintained Paper Edition release is **4.0.2**.
 
-[Download ServerListPlus 4.0.1](https://github.com/OJustJakeO/ServerListPlus-/releases/download/v4.0.2/ServerListPlus-4.0.2.jar) · [Release notes](https://github.com/OJustJakeO/ServerListPlus-/releases/tag/v4.0.2)
+[Download ServerListPlus 4.0.2](https://github.com/OJustJakeO/ServerListPlus-/releases/download/v4.0.2/ServerListPlus-4.0.2.jar) · [Release notes](https://github.com/OJustJakeO/ServerListPlus-/releases/tag/v4.0.2)
 
 ## Compatibility
 
