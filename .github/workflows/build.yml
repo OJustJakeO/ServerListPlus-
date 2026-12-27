@@ -71,7 +71,11 @@ jobs:
           mkdir -p smoke/plugins
           curl -fsSL -H "User-Agent: $USER_AGENT" "$PAPER_URL" -o smoke/paper.jar
           echo "$PAPER_SHA  smoke/paper.jar" | sha256sum -c -
-          cp ServerListPlus-master/Bukkit/build/libs/ServerListPlus*.jar smoke/plugins/
+          mapfile -t PLUGIN_JARS < <(find ServerListPlus-master/Bukkit/build/libs -maxdepth 1 -type f -name 'ServerListPlus-*.jar' ! -name '*sources*')
+          test "${#PLUGIN_JARS[@]}" -eq 1
+          jar tf "${PLUGIN_JARS[0]}" | grep -qx 'plugin.yml'
+          unzip -p "${PLUGIN_JARS[0]}" plugin.yml | grep -Fq 'authors: [Minecrell, FishCrazy004]'
+          cp "${PLUGIN_JARS[0]}" smoke/plugins/
           printf 'eula=true\n' > smoke/eula.txt
           printf 'online-mode=false\nserver-port=25565\n' > smoke/server.properties
           cd smoke
