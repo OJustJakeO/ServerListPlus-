@@ -51,6 +51,9 @@ jobs:
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             VERSION="$(jq -r '.head_commit.message // ""' "$GITHUB_EVENT_PATH" | sed -nE 's/.*\[release ([0-9]+\.[0-9]+\.[0-9]+)\].*/\1/p')"
           fi
+          if [[ -z "$VERSION" ]]; then
+            VERSION="4.0.0-SNAPSHOT"
+          fi
           if [[ "$VERSION" != "4.0.0-SNAPSHOT" ]]; then
             [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           fi
