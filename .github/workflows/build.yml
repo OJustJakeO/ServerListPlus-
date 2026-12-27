@@ -76,7 +76,7 @@ jobs:
           grep -q "Done (" server.log || { cat server.log; exit 1; }
           grep -qi "ServerListPlus" server.log || { cat server.log; exit 1; }
           python3 - <<'PY'
-          import json, socket, struct, time
+          import json, socket, struct
 
           def varint(value):
               value &= 0xffffffff
@@ -105,6 +105,19 @@ jobs:
                   if shift > 35:
                       raise RuntimeError("Invalid VarInt")
 
+          def read_varint_bytes(data, offset):
+              value = 0
+              shift = 0
+              while True:
+                  part = data[offset]
+                  offset += 1
+                  value |= (part & 0x7f) << shift
+                  if not part & 0x80:
+                      return value, offset
+                  shift += 7
+                  if shift > 35:
+                      raise RuntimeError("Invalid response VarInt")
+
           def read_exact(sock, length):
               data = bytearray()
               while len(data) < length:
@@ -118,34 +131,20 @@ jobs:
               sock.settimeout(10)
               host = b"127.0.0.1"
               handshake = (
-                  b"\x00" + varint(0) + varint(len(host)) + host
+                  b"\\x00" + varint(0) + varint(len(host)) + host
                   + struct.pack(">H", 25565) + varint(1)
               )
               sock.sendall(varint(len(handshake)) + handshake)
-              sock.sendall(b"\x01\x00")
+              sock.sendall(b"\\x01\\x00")
               packet = read_exact(sock, read_varint(sock))
-              packet_id = read_varint_from_bytes(packet)
-              offset = varint_length(packet_id)
-              json_length = read_varint_from_bytes(packet[offset:])
-              offset += varint_length(json_length)
+              packet_id, offset = read_varint_bytes(packet, 0)
+              assert packet_id == 0, packet_id
+              json_length, offset = read_varint_bytes(packet, offset)
               status = json.loads(packet[offset:offset + json_length].decode("utf-8"))
               assert "version" in status and "players" in status, status
               print("Paper server-list ping succeeded")
               print(json.dumps(status.get("description"), ensure_ascii=False))
-
-          def read_varint_from_bytes(data):
-              value = 0
-              shift = 0
-              for part in data:
-                  value |= (part & 0x7f) << shift
-                  if not part & 0x80:
-                      return value
-                  shift += 7
-              raise RuntimeError("Invalid VarInt in response")
-
-          def varint_length(value):
-              return len(varint(value))
-          PY
+          PYY
           sleep 2
           if grep -q "Could not pass event StandardPaperServerListPingEventImpl" server.log; then
             cat server.log
