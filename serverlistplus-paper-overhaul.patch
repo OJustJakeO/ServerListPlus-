@@ -318,7 +318,7 @@
 -
 -            if (!playerHover.isEmpty()) {
 -                for (String line : Helper.splitLines(playerHover)) {
--                    profiles.add(new PaperServerListPingEvent.ListedPlayerInfo(line, UUIDs.EMPTY));
+-                    profiles.add(bukkit.getServer().createProfile(UUIDs.EMPTY, line));
 -                }
 -            }
 -        }
