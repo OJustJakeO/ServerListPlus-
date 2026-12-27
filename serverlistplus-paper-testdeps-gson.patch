@@ -1,0 +1,8 @@
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -99,6 +99,7 @@
+     testImplementation("junit:junit:4.13.2")
+     testImplementation("org.mockito:mockito-core:5.25.0")
+     testImplementation("com.google.guava:guava:33.4.0-jre")
++    testImplementation("com.google.code.gson:gson:2.12.1")
+ }
