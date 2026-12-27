@@ -167,8 +167,7 @@ jobs:
               print(json.dumps(status.get("description"), ensure_ascii=False))
           PY
           for attempt in $(seq 1 30); do
-            if test -f plugins/update/ServerListPlus-4.0.0-SNAPSHOT.jar \\
-              && test -f plugins/ServerListPlus/pending-update.txt; then break; fi
+            if test -f plugins/update/ServerListPlus-4.0.0-SNAPSHOT.jar && test -f plugins/ServerListPlus/pending-update.txt; then break; fi
             sleep 2
           done
           test -f plugins/update/ServerListPlus-4.0.0-SNAPSHOT.jar
