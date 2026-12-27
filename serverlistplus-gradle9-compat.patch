@@ -1,0 +1,24 @@
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -20,7 +20,6 @@
+     java
+     `maven-publish`
+     id("com.gradleup.shadow") version "9.2.2" apply false
+-    id("org.cadixdev.licenser") version "0.6.1"
+ }
+ 
+ defaultTasks("clean", "build")
+@@ -47,13 +46,6 @@
+         options.compilerArgs.add("-Xlint:deprecation")
+     }
+ 
+-    plugins.apply("org.cadixdev.licenser")
+-
+-    license {
+-        header(rootProject.file("src/main/resources/LICENSE"))
+-        include("**/*.java")
+-        include("**/*.kts")
+-    }
+ }
+ 
+ subprojects {
