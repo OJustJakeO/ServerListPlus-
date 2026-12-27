@@ -21,6 +21,8 @@ jobs:
       - name: Extract and patch source project
         run: |
           unzip -q ServerListPlus-master.zip
+          echo '--- upstream build.gradle.kts dependency section ---'
+          sed -n '85,125p' ServerListPlus-master/build.gradle.kts
           mkdir -p ServerListPlus-master/Bukkit/src/main/resources
           patch -d ServerListPlus-master -p1 < serverlistplus-paper-overhaul.patch
           patch -d ServerListPlus-master -p1 < serverlistplus-gradle9-compat.patch
