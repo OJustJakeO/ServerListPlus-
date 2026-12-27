@@ -1,0 +1,13 @@
+# Changelog
+
+## 4.0.0 – Paper Edition
+
+- Establish a Paper-only maintenance line.
+- Target Paper 26.4.1 and newer with Java 25.
+- Keep the original ServerListPlus plugin identity and data folder.
+- Retain the shared core and existing configuration/profile functionality.
+- Use Paper's native server-list ping event and listed-player API.
+- Use Adventure components for MOTD updates while preserving legacy formatting.
+- Modernise Gradle and dependencies for Java 25.
+- Add automated core tests and a Paper 26.4.1 server-list ping smoke test.
+- Produce one downloadable Paper plugin JAR.
