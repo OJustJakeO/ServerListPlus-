@@ -47,15 +47,15 @@ jobs:
         run: |
           VERSION="4.0.0-SNAPSHOT"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
+            VERSION="\${GITHUB_REF_NAME#v}"
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            VERSION="$(jq -r '.head_commit.message // ""' "$GITHUB_EVENT_PATH" | sed -nE 's/.*\\[release ([0-9]+\\.[0-9]+\\.[0-9]+)\\].*/\\1/p')"
+            VERSION="$(jq -r '.head_commit.message // ""' "$GITHUB_EVENT_PATH" | sed -nE 's/.*\[release ([0-9]+\.[0-9]+\.[0-9]+)\].*/\1/p')"
           fi
           if [[ "$VERSION" != "4.0.0-SNAPSHOT" ]]; then
-            [[ "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]
+            [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          sed -i "s/^version=.*/version=${VERSION}/" gradle.properties
+          sed -i "s/^version=.*/version=\${VERSION}/" gradle.properties
           chmod +x ./gradlew
           ./gradlew clean test :Bukkit:shadowJar --stacktrace
       - name: Smoke test on Paper 26.4.1
