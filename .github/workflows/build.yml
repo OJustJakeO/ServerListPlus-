@@ -25,6 +25,7 @@ jobs:
           patch -d ServerListPlus-master -p1 < serverlistplus-paper-plugin.patch
           patch -d ServerListPlus-master -p1 < serverlistplus-paper-motd.patch
           patch -d ServerListPlus-master -p1 < serverlistplus-paper-testdeps.patch
+          patch -d ServerListPlus-master -p1 < serverlistplus-mockito.patch
       - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
@@ -43,6 +44,10 @@ jobs:
           fi
           chmod +x ./gradlew
           ./gradlew clean test :Bukkit:shadowJar --stacktrace
+      - name: Show test failure details
+        if: failure()
+        run: |
+          find ServerListPlus-master/build/test-results -name 'TEST-*.xml' -type f -print -exec sed -n '1,220p' {} \\\;
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
