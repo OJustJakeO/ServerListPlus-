@@ -8,6 +8,7 @@
 - Restrict GitHub Actions permissions and pin release actions to immutable commit SHAs.
 - Publish only after automated tests and the Paper runtime/status-ping smoke test pass.
 - Include a SHA-256 checksum with the release artifact.
+- Verify the packaged plugin descriptor, maintainer metadata, startup, and server-list ping in the Paper smoke test.
 - Add security reporting guidance, dependency monitoring, code ownership, and release process documentation.
 
 - Add administrator-only join branding and support contact information.
