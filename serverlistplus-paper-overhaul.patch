@@ -230,7 +230,7 @@
  
  dependencies {
 -    compileOnly("com.destroystokyo.paper:paper-api:1.16.5-R0.1-SNAPSHOT")
-+    compileOnly("io.papermc.paper:paper-api:26.4.1.build.91-beta")
++    compileOnly("io.papermc.paper:paper-api:26.4.1.build.+")
      compileOnly("com.comphenix.protocol:ProtocolLib:5.0.0") { isTransitive = false }
  
      compileOnly("me.confuser.banmanager:BanManagerCommon:7.6.0") { isTransitive = false }
