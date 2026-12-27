@@ -1,6 +1,14 @@
 # Changelog
 
-## 4.0.1 – Paper Edition (upcoming)
+## 4.0.1 – Paper Edition
+
+- Show project attribution and Discord support details to operators and `serverlistplus.admin` users when they join.
+- Add maintainer branding to plugin metadata while retaining upstream author attribution.
+- Update Guava, Gson, SnakeYAML, Gradle, and test dependencies.
+- Restrict GitHub Actions permissions and pin release actions to immutable commit SHAs.
+- Publish only after automated tests and the Paper runtime/status-ping smoke test pass.
+- Include a SHA-256 checksum with the release artifact.
+- Add security reporting guidance, dependency monitoring, code ownership, and release process documentation.
 
 - Add administrator-only join branding and support contact information.
 - Restrict release publishing permissions to the release job.
