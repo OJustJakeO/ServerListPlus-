@@ -167,13 +167,15 @@ jobs:
               print(json.dumps(status.get("description"), ensure_ascii=False))
           PY
           if [[ "${{ steps.build.outputs.version }}" == "4.0.0-SNAPSHOT" ]]; then
+            RELEASE_JSON=$(curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: ServerListPlus-CI" https://api.github.com/repos/OJustJakeO/ServerListPlus-/releases/latest)
+            LATEST_VERSION=$(printf '%s' "$RELEASE_JSON" | jq -er '.tag_name | sub("^v"; "")')
             for attempt in $(seq 1 30); do
               if test -f plugins/update/ServerListPlus-4.0.0-SNAPSHOT.jar && test -f plugins/ServerListPlus/pending-update.txt; then break; fi
               sleep 2
             done
             test -f plugins/update/ServerListPlus-4.0.0-SNAPSHOT.jar
-            test "$(cat plugins/ServerListPlus/pending-update.txt)" = "4.0.1"
-            echo "GitHub release download, SHA-256 verification, and restart staging succeeded"
+            test "$(cat plugins/ServerListPlus/pending-update.txt)" = "$LATEST_VERSION"
+            echo "GitHub release $LATEST_VERSION download, SHA-256 verification, and restart staging succeeded"
           fi
           if grep -q "Could not pass event StandardPaperServerListPingEventImpl" server.log; then
             cat server.log
