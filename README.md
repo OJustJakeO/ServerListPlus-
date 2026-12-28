@@ -6,9 +6,9 @@ A maintained Paper-only continuation of ServerListPlus.
 
 ## Current release
 
-The current maintained Paper Edition release is **4.0.2**.
+The current maintained Paper Edition release is **4.0.3** (auto-update validation release).
 
-[Download ServerListPlus 4.0.2](https://github.com/OJustJakeO/ServerListPlus-/releases/download/v4.0.2/ServerListPlus-4.0.2.jar) · [Release notes](https://github.com/OJustJakeO/ServerListPlus-/releases/tag/v4.0.2)
+[Download ServerListPlus 4.0.3](https://github.com/OJustJakeO/ServerListPlus-/releases/download/v4.0.3/ServerListPlus-4.0.3.jar) · [Release notes](https://github.com/OJustJakeO/ServerListPlus-/releases/tag/v4.0.3)
 
 ## Compatibility
 
@@ -20,7 +20,7 @@ The current maintained Paper Edition release is **4.0.2**.
 
 1. Download the `.jar` asset from the GitHub Releases page.
 2. Stop your Paper server.
-3. Put `ServerListPlus-4.0.2.jar` in `plugins/`.
+3. Put `ServerListPlus-4.0.3.jar` in `plugins/`.
 4. Start the server.
 
 The plugin keeps the original identity and data directory:
